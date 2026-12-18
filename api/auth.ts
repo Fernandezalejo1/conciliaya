@@ -64,3 +64,6 @@ export function authHandler(req:IncomingMessage & {body?:any},res:ServerResponse
   }
   attempts.delete(key);res.setHeader('Set-Cookie',cookie(req,createSession(),TTL));return send(res,200,{ok:true});
 }
+
+// Vercel ejecuta el export por defecto; server.ts sigue usando el export con nombre.
+export default authHandler;

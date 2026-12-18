@@ -36,3 +36,7 @@ test('el límite de intentos se aplica por IP reenviada y no bloquea a otros',()
   assert.equal(post('203.0.113.7','incorrecta'),429);
   assert.equal(post('203.0.113.8',process.env.APP_PASSWORD!),200);
 });
+test('api/auth exporta una funcion por defecto (requisito de Vercel)',async()=>{
+  const mod=await import('../api/auth');
+  assert.equal(typeof mod.default,'function');
+});
