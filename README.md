@@ -20,12 +20,36 @@
 
 ConciliaYA es una herramienta web para empresas distribuidoras e importadoras que automatiza la conciliación de pagos bancarios con facturas pendientes. El cruce lo resuelve un **motor local determinista** (reglas, número de factura, monto, similitud de texto y alias aprendidos). No llama a servicios externos de IA ni depende de una API key para funcionar: todo el cálculo ocurre en tu navegador y con los datos que vos cargás.
 
+## Qué problema resuelve
+
+Conciliar a mano el extracto del banco contra las facturas pendientes es lento y propenso a errores, sobre todo porque el banco describe los pagos de forma críptica (`TRF SPI EL SOL S.A.`, `PAGO FARM ROQUE`). ConciliaYA identifica quién pagó, aplica el pago a las facturas correctas y deja el asiento contable y el recibo listos, con trazabilidad completa.
+
+## Cómo funciona
+
+1. **Cargar** — Subís (o pegás desde Excel) las facturas pendientes y el extracto bancario en CSV/XLSX. Una capa de validación revisa encabezados, importes, fechas y duplicados antes de aceptar nada.
+2. **Conciliar** — El motor determinista cruza cada movimiento con una factura o cliente usando, en orden: referencia explícita de factura, monto, similitud del texto (Levenshtein) y alias aprendidos. Cada sugerencia trae su nivel de confianza (referencia exacta, alta coincidencia, sugerido, sin identificar).
+3. **Aprobar** — Las coincidencias de alta confianza se aprueban en lote; el resto lo revisa una persona. Lo que se confirma queda aprendido como alias para la próxima vez.
+4. **Contabilizar** — Cada conciliación genera un asiento de partida doble balanceado (Banco / Deudores) y un recibo numerado. Maneja pagos parciales, sobrepagos (saldo a favor), UYU y USD en centavos enteros.
+5. **Auditar y revertir** — Toda acción queda registrada con el nombre del operador. Cualquier conciliación se puede revertir con un asiento compensatorio, y el botón "Validar Invariante" comprueba que créditos bancarios = abonos a facturas + saldo a favor.
+
+## Cómo probarlo
+
+```bash
+npm install
+APP_PASSWORD=una-clave npm run dev   # http://localhost:3000
+npm run check                        # tsc + tests + build
+```
+
+Los botones "Facturas Demo" y "Extracto Demo" en *Carga de Archivos* cargan datos de ejemplo. En *Configuración* se cargan los datos de la empresa y las cuentas bancarias que se incluyen en los mails de estado de cuenta.
+
+> **Alcance actual:** los datos se guardan en el `localStorage` del navegador y el acceso usa una contraseña única. Está pensado como herramienta de un operador; la persistencia en servidor, multiusuario y multiempresa están pendientes (ver `PENDIENTES.md`).
+
 ## Características principales
 
 - **Conciliación automática** — Motor de matching con Levenshtein, aliases aprendidos y búsqueda por RUT/CI
 - **Cruce por número de factura** — Resuelve referencias explícitas y combinaciones de facturas
 - **Multi-moneda** — UYU/USD con tipo de cambio configurable; ninguna moneda se trata como equivalente a otra
-- **Retenciones fiscales** — Detección automática de retenciones DGI (1-3%) y comisiones bancarias
+- **Retenciones fiscales** — Aplicación manual de retenciones (1/2/3%) y comisiones bancarias al conciliar; la detección automática de retenciones DGI está pendiente de validación con un contador
 - **Recibos oficiales** — Generación automática de recibos de cobro (REC-YYYY-NNNNN)
 - **Asientos contables** — Partida doble con planes de cuentas configurables, validación de balance
 - **Reversión segura** — Revertir cualquier conciliación con traza de auditoría completa
