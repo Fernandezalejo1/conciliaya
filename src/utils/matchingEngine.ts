@@ -1,5 +1,5 @@
 import type { BankMovement, Client, ClientCredit, Invoice, LearnedAlias, PaymentApplication, SuggestedMatch } from '../types';
-import { affordableAmount, cents, convertMoney, roundMoney, validRate } from './money';
+import { affordableAmount, cents, convertMoney, invoiceTotal, roundMoney, validRate } from './money';
 
 export function normalizeText(text: string): string {
   return String(text || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
@@ -107,10 +107,15 @@ export function matchBankMovement(
   if(!facturas.length && identity.score<.95)return null;
   const cross=facturas.some(f=>f.moneda!==movement.moneda);
   const partial=facturas.some(f=>cents(f.monto_a_aplicar)<cents(f.saldo_pendiente));
-  const confidence=!facturas.length?Math.min(85,identity.score*100):Math.round(identity.score*100);
+  // Solo un pago exacto (sin saldo a favor, sin pago parcial ni cruce de moneda) puede ser automático.
+  // Todo lo demás exige revisión humana: nunca queda por encima del umbral automático.
+  const exact=facturas.length>0&&available<=0&&!partial&&!cross;
+  const reviewCap=Math.max(0,Math.round(autoThreshold*100)-1);
+  const confidence=!facturas.length?Math.min(85,reviewCap,identity.score*100):exact?Math.round(identity.score*100):Math.min(reviewCap,Math.round(identity.score*100));
+  const alreadyPaid=!identity.explicit&&!exact?invoices.find(i=>i.cliente_id===identity.client.id&&i.moneda===movement.moneda&&i.saldo_pendiente===0&&cents(invoiceTotal(i))===cents(movement.monto)):undefined;
   return {
     cliente_id:identity.client.id,cliente_nombre:identity.client.name,confianza:confidence,
-    motivo:identity.explicit?'Referencia de factura y cliente compatibles.':facturas.length?'Cliente identificado; distribución por saldo disponible.':'Cliente identificado sin deuda abierta: revisar anticipo.',
+    motivo:alreadyPaid?'Atención: el monto coincide con la factura '+alreadyPaid.numero+', que ya figura como cobrada. Revisar antes de aplicar a otras facturas.':identity.explicit?'Referencia de factura y cliente compatibles.':facturas.length?'Cliente identificado; distribución por saldo disponible.':'Cliente identificado sin deuda abierta: revisar anticipo.',
     tipo:available>0?'sobrepago':cross?'bimonetario':partial?'pago_parcial':facturas.length>1?'multi_factura':'exacto_factura',
     facturas,saldo_a_favor_estimado:available||undefined
   };

@@ -23,3 +23,9 @@ test('referencia bancaria vacía permanece estable',()=>{
   const m={fecha:'fecha',monto:'total',descripcion:'cliente'};
   assert.equal(validateBankMovementsBatch([row],m).sanitizedRows[0].referencia,'');
 });
+test('los egresos del extracto se omiten como informativos, no como errores',()=>{
+  const map={fecha:'Fecha',monto:'Monto',descripcion:'Concepto',referencia:'Ref'};
+  const rows=[{Fecha:'20/02/2026',Monto:'2257',Concepto:'CLIENTE A',Ref:'1','Crédito/Débito':'Credit'},{Fecha:'28/02/2026',Monto:'-18.4',Concepto:'Comision banco',Ref:'2','Crédito/Débito':'Debit'}];
+  const r=validateBankMovementsBatch(rows,map);
+  assert.equal(r.errorRowsCount,0);assert.equal(r.skippedRowsCount,1);assert.equal(r.sanitizedRows.length,1);assert.equal(r.isValid,true);
+});

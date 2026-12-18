@@ -169,8 +169,35 @@ export function reverseOperation(before:Ledger,logId:string):Ledger {
   log.reverted=true;audit(s,'reversion','auditoria',log.id,'Reversión de '+log.descripcion);
   return recalculate(s);
 }
-export function importInvoices(before:Ledger,incoming:Invoice[]):Ledger {
-  const s=structuredClone(before),seen=new Map<string,Invoice>();
+// Una factura puede venir en varias líneas (por ejemplo mercadería + flete) con el
+// mismo número, cliente, moneda y fecha. Se suman en una sola factura. Una fila
+// idéntica a la primera línea se trata como duplicado y se omite, no se suma.
+export function mergeInvoiceLines(incoming:Invoice[]):Invoice[] {
+  const groups=new Map<string,{first:Invoice;merged:Invoice}>(),out:Invoice[]=[];
+  const add=(a:number|undefined,b:number|undefined)=>a===undefined&&b===undefined?undefined:roundMoney((a||0)+(b||0));
+  for(const line of incoming){
+    const key=[normalizeText(line.cliente_nombre),line.cliente_rut||'',normalizeText(line.numero),line.moneda].join('|');
+    const group=groups.get(key);
+    if(!group||group.merged.fecha!==line.fecha){
+      const merged=structuredClone(line);groups.set(key,{first:line,merged});out.push(merged);continue;
+    }
+    const f=group.first;
+    const identical=cents(f.importe)===cents(line.importe)&&cents(invoiceTotal(f))===cents(invoiceTotal(line))&&cents(f.saldo_pendiente)===cents(line.saldo_pendiente)&&cents(f.monto_pagado||0)===cents(line.monto_pagado||0)&&f.vencimiento===line.vencimiento;
+    if(identical)continue;
+    const m=group.merged;
+    m.importe=roundMoney(m.importe+line.importe);
+    m.monto_sin_iva=add(m.monto_sin_iva,line.monto_sin_iva);
+    m.monto_con_iva=add(m.monto_con_iva,line.monto_con_iva);
+    m.iva_monto=add(m.iva_monto,line.iva_monto);
+    m.monto_pagado=add(m.monto_pagado,line.monto_pagado);
+    m.saldo_pendiente=roundMoney(m.saldo_pendiente+line.saldo_pendiente);
+    if(line.vencimiento>m.vencimiento)m.vencimiento=line.vencimiento;
+    m.cliente_nombre_alt=[...new Set([...(m.cliente_nombre_alt||[]),...(line.cliente_nombre_alt||[])])];
+  }
+  return out;
+}
+export function importInvoices(before:Ledger,rawIncoming:Invoice[]):Ledger {
+  const s=structuredClone(before),seen=new Map<string,Invoice>(),incoming=mergeInvoiceLines(rawIncoming);
   for(const raw of incoming){
     const inv=structuredClone(raw);
     let client=s.clients.find(c=>(inv.cliente_rut && c.rut_ci===inv.cliente_rut)||c.id===inv.cliente_id||(!inv.cliente_rut&&normalizeText(c.name)===normalizeText(inv.cliente_nombre)));

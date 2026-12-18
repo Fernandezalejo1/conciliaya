@@ -52,7 +52,7 @@ export const UploadView: React.FC = () => {
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
   // Filter state for validation preview
-  const [validationFilter, setValidationFilter] = useState<'all' | 'errors' | 'warnings' | 'valid'>('all');
+  const [validationFilter, setValidationFilter] = useState<'all' | 'errors' | 'warnings' | 'valid' | 'skipped'>('all');
   const [expandedRowIndex, setExpandedRowIndex] = useState<number | null>(null);
 
   // Column mapping states
@@ -195,6 +195,7 @@ export const UploadView: React.FC = () => {
     if (validationFilter === 'errors') return validationSummary.rowStatuses.filter(r => r.status === 'error');
     if (validationFilter === 'warnings') return validationSummary.rowStatuses.filter(r => r.status === 'warning');
     if (validationFilter === 'valid') return validationSummary.rowStatuses.filter(r => r.status === 'valid');
+    if (validationFilter === 'skipped') return validationSummary.rowStatuses.filter(r => r.status === 'skipped');
     return validationSummary.rowStatuses;
   }, [validationSummary, validationFilter]);
 
@@ -792,7 +793,7 @@ export const UploadView: React.FC = () => {
                 <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Filas Listas</p>
                 <p className="text-xl font-bold text-emerald-600 dark:text-emerald-400">{validationSummary.validRowsCount}</p>
               </div>
-              <span className="text-xs font-semibold text-slate-400 dark:text-slate-500">de {validationSummary.totalRows} filas</span>
+              <span className="text-xs font-semibold text-slate-400 dark:text-slate-500">de {validationSummary.totalRows} filas{validationSummary.skippedRowsCount > 0 ? ` · ${validationSummary.skippedRowsCount} egresos omitidos` : ''}</span>
             </div>
 
             {/* 3. Warnings Metric */}
@@ -1147,6 +1148,18 @@ export const UploadView: React.FC = () => {
                   >
                     100% Válidas ({validationSummary.validRowsCount})
                   </button>
+                  {validationSummary.skippedRowsCount > 0 && (
+                    <button
+                      onClick={() => setValidationFilter('skipped')}
+                      className={`px-2.5 py-1 text-xs font-semibold rounded-md transition-colors ${
+                        validationFilter === 'skipped'
+                          ? 'bg-slate-600 text-white shadow-xs'
+                          : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700'
+                      }`}
+                    >
+                      Omitidas ({validationSummary.skippedRowsCount})
+                    </button>
+                  )}
                 </div>
               </div>
 
@@ -1217,6 +1230,7 @@ export const UploadView: React.FC = () => {
                       const isExpanded = expandedRowIndex === rowStatus.rowIndex;
                       const hasErrors = rowStatus.status === 'error';
                       const hasWarnings = rowStatus.status === 'warning';
+                      const isSkipped = rowStatus.status === 'skipped';
 
                       return (
                         <React.Fragment key={rowStatus.rowIndex}>
@@ -1225,6 +1239,8 @@ export const UploadView: React.FC = () => {
                             className={`cursor-pointer transition-colors ${
                               hasErrors
                                 ? 'bg-red-50/50 dark:bg-red-900/20 hover:bg-red-50 dark:hover:bg-red-900/30'
+                                : isSkipped
+                                ? 'bg-slate-100/60 dark:bg-slate-800/40 text-slate-500 hover:bg-slate-100'
                                 : hasWarnings
                                 ? 'bg-amber-50/40 dark:bg-amber-900/20 hover:bg-amber-50/70 dark:hover:bg-amber-900/30'
                                 : 'hover:bg-slate-50 dark:hover:bg-slate-700/50'
@@ -1241,6 +1257,10 @@ export const UploadView: React.FC = () => {
                                 <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-100 dark:bg-red-900/30 text-red-800 dark:text-red-400 border border-red-200 dark:border-red-800">
                                   <AlertCircle className="h-3 w-3 mr-1 text-red-600 dark:text-red-400" />
                                   Error
+                                </span>
+                              ) : isSkipped ? (
+                                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300 border border-slate-300 dark:border-slate-600">
+                                  Omitida
                                 </span>
                               ) : hasWarnings ? (
                                 <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 dark:bg-amber-900/30 text-amber-800 dark:text-amber-400 border border-amber-200 dark:border-amber-800">

@@ -153,3 +153,31 @@ test('alias alternativo importado identifica al cliente',()=>{
   assert.equal(s.bankMovements[0].cliente_sugerido_name,'Constructora Delta');
   assert.equal(s.bankMovements[0].sugerencia?.facturas[0].factura_numero,'FAC-001');
 });
+test('una factura en varias lineas (mercaderia + flete) se suma en una sola',()=>{
+  const l1=inv('T1',2196,{numero:'T1',id:'x1',moneda:'USD'}),l2=inv('T1',61,{numero:'T1',id:'x2',moneda:'USD'});
+  const s=importInvoices(emptyLedger(),[l1,l2]);
+  assert.equal(s.invoices.length,1);assert.equal(s.invoices[0].importe,2257);assert.equal(s.invoices[0].saldo_pendiente,2257);
+  const again=importInvoices(s,[l1,l2]);assert.equal(again.invoices.length,1);assert.equal(again.invoices[0].importe,2257);
+});
+test('una fila identica repetida se omite y no duplica el importe',()=>{
+  const l=inv('T9',500,{numero:'T9',id:'y1'});
+  assert.equal(importInvoices(emptyLedger(),[l,{...l,id:'y2'}]).invoices[0].importe,500);
+});
+test('misma factura con fechas distintas sigue rechazandose al reimportar',()=>{
+  const s=importInvoices(emptyLedger(),[inv('T5',100,{numero:'T5'})]);
+  assert.throws(()=>importInvoices(s,[inv('T5',100,{numero:'T5',fecha:'2026-01-05'})]));
+});
+test('solo un pago exacto puede ser automatico; sobrepago y parcial exigen revision',()=>{
+  const s=state([inv('A1',100)],[mov('exacto',100),mov('sobre',250),mov('parcial',40)]);
+  const m=(id:string)=>s.bankMovements.find(x=>x.id===id)!;
+  assert.ok(m('exacto').sugerencia!.confianza>=90);
+  const t=matchBankMovement(mov('sobre',250),s.invoices,s.clients,[],.9,40);
+  assert.equal(t!.tipo,'sobrepago');assert.ok(t!.confianza<90);
+  const p=matchBankMovement(mov('parcial',40),s.invoices,s.clients,[],.9,40);
+  assert.equal(p!.tipo,'pago_parcial');assert.ok(p!.confianza<90);
+});
+test('avisa si el monto coincide con una factura ya cobrada',()=>{
+  const s=state([inv('A1',100,{saldo_pendiente:0,estado:'pagada'}),inv('A2',30)],[]);
+  const r=matchBankMovement(mov('m',100),s.invoices,s.clients,[],.9,40);
+  assert.match(r!.motivo,/ya figura como cobrada/);assert.ok(r!.confianza<90);
+});
