@@ -1,10 +1,16 @@
 import React, {createContext,useContext,useRef,useState,useEffect} from 'react';
 import type { Client,Company,Invoice,BankMovement } from '../types';
-import {emptyLedger,Ledger,recalculate,confirmPayment,applyCredit,reverseOperation,importInvoices as ingestInvoices,importMovements,learnAlias,audit,uid} from '../utils/ledger';
+import {emptyLedger,Ledger,recalculate,confirmPayment,applyCredit,reverseOperation,importInvoices as ingestInvoices,importMovements,learnAlias,audit,uid,setOperator,getOperator} from '../utils/ledger';
 import {loadLedger,saveLedger,validateLedger,STORAGE_KEY} from '../utils/storage';
 import {validateReconciliationInvariant,normalizeText} from '../utils/matchingEngine';
 
 function useController(){
+  const [operatorName]=useState(()=>{
+    let stored='';
+    try{stored=localStorage.getItem('conciliaya_operator')||'';}catch{}
+    setOperator(stored);
+    return getOperator();
+  });
   const [initial]=useState(()=>{try{return {state:loadLedger(localStorage),error:''};}catch(e){return {state:emptyLedger(),error:'No se pudieron abrir los datos. Se conservaron intactos. '+(e as Error).message};}});
   const [state,setState]=useState<Ledger>(initial.state);
   const current=useRef(state);
@@ -77,7 +83,7 @@ function useController(){
       current.current=restored;setState(restored);blocked.current=false;setError('');return true;
     }catch(e){setError('No se restauró: '+(e as Error).message);return false;}
   };
-  return {...state,activeTab,setActiveTab,error,dismissError:()=>setError(''),setCompany,
+  return {...state,activeTab,setActiveTab,operatorName,error,dismissError:()=>setError(''),setCompany,
     exportBackup:()=>JSON.stringify({exportedAt:new Date().toISOString(),state:current.current},null,2),restoreBackup,
     runMatchingEngine:()=>transact(s=>recalculate(structuredClone(s))),
     confirmMatch,confirmAllAutoMatches,manualMatch,

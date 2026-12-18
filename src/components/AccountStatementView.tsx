@@ -196,7 +196,7 @@ DETALLE DE FACTURAS PENDIENTES:
 ${invoicesListText || '  (No registra facturas vencidas a la fecha)'}
 
 CUENTAS BANCARIAS HABILITADAS PARA TRANSFERENCIA:
-${bankDetails || `  - Banco República (BROU): Cta Corriente en Pesos 001558231-00002`}
+${bankDetails || '  (Consultar los datos bancarios con nuestro departamento de tesorería)'}
 
 Agradecemos nos envíen el comprobante de transferencia bancaria respondiendo a este correo para imputar la conciliación de inmediato.
 
@@ -268,7 +268,7 @@ ${company.phone ? `Tel: ${company.phone}` : ''} | ${company.email ? `Email: ${co
           <div className="relative w-full md:w-72">
             <Users className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500 pointer-events-none" />
             <select
-              value={selectedClientId}
+              value={selectedClient?.id || ''}
               onChange={(e) => setSelectedClientId(e.target.value)}
               className="w-full pl-9 pr-8 py-2.5 bg-slate-50 dark:bg-slate-800/50 border border-slate-300 dark:border-slate-600 rounded-xl text-xs font-semibold text-slate-900 dark:text-white focus:ring-2 focus:ring-blue-500 appearance-none cursor-pointer"
             >
@@ -676,7 +676,7 @@ ${company.phone ? `Tel: ${company.phone}` : ''} | ${company.email ? `Email: ${co
         <div className="flex items-center gap-3">
           <span className="text-xs font-bold text-slate-600 dark:text-slate-400 uppercase whitespace-nowrap">Ir a Cliente:</span>
           <select
-            value={selectedClientId}
+            value={selectedClient?.id || ''}
             onChange={(e) => setSelectedClientId(e.target.value)}
             className="flex-1 px-3 py-2.5 bg-slate-50 dark:bg-slate-800/50 border border-slate-300 dark:border-slate-600 rounded-xl text-xs font-semibold text-slate-900 dark:text-white focus:ring-2 focus:ring-blue-500 cursor-pointer"
           >

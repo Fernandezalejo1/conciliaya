@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Building2,
   CheckCircle,
@@ -45,12 +45,27 @@ export const SettingsView: React.FC = () => {
   const [currencySymbol, setCurrencySymbol] = useState(company.currencySymbol);
   const [usdRate, setUsdRate] = useState(company.usdExchangeRate || 42.5);
   const [autoMatchThreshold, setAutoMatchThreshold] = useState(company.autoMatchThreshold * 100);
+  const [bankAccounts, setBankAccounts] = useState(company.bankAccounts || []);
   const [savedMsg, setSavedMsg] = useState(false);
   const [invariantResult, setInvariantResult] = useState<string | null>(null);
 
   // In-app confirmation modal states
   const [showResetModal, setShowResetModal] = useState(false);
   const [showClearModal, setShowClearModal] = useState(false);
+  const [restoredMsg, setRestoredMsg] = useState(false);
+
+  // Mantiene el formulario en sincronía si la empresa cambia por restaurar un
+  // respaldo o iniciar un libro vacío mientras esta vista sigue montada.
+  useEffect(() => {
+    setName(company.name);
+    setRut(company.rut);
+    setEmail(company.email || '');
+    setPhone(company.phone || '');
+    setCurrencySymbol(company.currencySymbol);
+    setUsdRate(company.usdExchangeRate || 42.5);
+    setAutoMatchThreshold(company.autoMatchThreshold * 100);
+    setBankAccounts(company.bankAccounts || []);
+  }, [company]);
 
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
@@ -62,7 +77,8 @@ export const SettingsView: React.FC = () => {
       phone,
       currencySymbol,
       usdExchangeRate: usdRate,
-      autoMatchThreshold: autoMatchThreshold / 100
+      autoMatchThreshold: autoMatchThreshold / 100,
+      bankAccounts: bankAccounts.filter(b => b.bank.trim() && b.accountNumber.trim())
     }));
     if (!ok) return;
     setSavedMsg(true);
@@ -101,6 +117,15 @@ export const SettingsView: React.FC = () => {
           <span>¡Configuración guardada exitosamente! Recalculando coincidencias y tasas de cambio...</span>
         </div>
       )}
+      {restoredMsg && (
+        <div className="bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 px-4 py-3 rounded-xl text-xs flex items-center justify-between gap-2">
+          <span className="flex items-center space-x-2">
+            <CheckCircle className="h-4 w-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+            <span>Respaldo restaurado correctamente. Se conservó una copia del estado anterior en este navegador.</span>
+          </span>
+          <button type="button" onClick={() => setRestoredMsg(false)} className="text-emerald-600 hover:text-emerald-800 cursor-pointer" aria-label="Cerrar aviso">×</button>
+        </div>
+      )}
 
       <div className="p-4 bg-white dark:bg-slate-800 rounded-xl space-y-3">
         <p className="text-sm">Los datos se guardan en este navegador. Exportá respaldos para conservarlos fuera del equipo. Usá una sola pestaña para operar.</p>
@@ -108,7 +133,7 @@ export const SettingsView: React.FC = () => {
           <input aria-label="Restaurar respaldo completo" type="file" accept=".json" className="block mt-2" onChange={async e => {
             const file=e.target.files?.[0]; if (!file) return;
             if (window.confirm('Se reemplazarán los datos activos por el respaldo. Se conservará una copia del estado anterior.')) {
-              if (restoreBackup(await file.text())) setSavedMsg(true);
+              if (restoreBackup(await file.text())) setRestoredMsg(true);
             }
             e.target.value='';
           }} />
@@ -178,7 +203,7 @@ export const SettingsView: React.FC = () => {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Moneda Principal por Defecto</label>
+              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Símbolo de Moneda Principal</label>
               <input
                 type="text"
                 value={currencySymbol}
@@ -241,6 +266,39 @@ export const SettingsView: React.FC = () => {
           </p>
         </div>
 
+        <div className="space-y-3">
+          <div className="flex items-center justify-between">
+            <h3 className="text-sm font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">Cuentas bancarias de cobro</h3>
+            <button
+              type="button"
+              onClick={() => setBankAccounts(prev => [...prev, { bank: '', accountType: 'Cuenta Corriente', accountNumber: '', currency: company.currency }])}
+              className="px-3 py-1.5 text-xs font-semibold text-blue-700 bg-blue-50 hover:bg-blue-100 rounded-lg"
+            >
+              + Agregar cuenta
+            </button>
+          </div>
+          <p className="text-xs text-slate-500 dark:text-slate-400">Se incluyen en los mails de estado de cuenta a clientes.</p>
+          {bankAccounts.map((b, i) => (
+            <div key={i} className="grid grid-cols-1 md:grid-cols-[1fr_1fr_90px_auto] gap-2">
+              <input aria-label="Banco" placeholder="Banco" value={b.bank}
+                onChange={e => setBankAccounts(prev => prev.map((x, j) => j === i ? { ...x, bank: e.target.value } : x))}
+                className="px-3 py-2 text-xs rounded-lg border border-slate-300 dark:border-slate-600 dark:bg-slate-700 dark:text-white" />
+              <input aria-label="Número de cuenta" placeholder="Número de cuenta" value={b.accountNumber}
+                onChange={e => setBankAccounts(prev => prev.map((x, j) => j === i ? { ...x, accountNumber: e.target.value } : x))}
+                className="px-3 py-2 text-xs rounded-lg border border-slate-300 dark:border-slate-600 dark:bg-slate-700 dark:text-white" />
+              <select aria-label="Moneda" value={b.currency}
+                onChange={e => setBankAccounts(prev => prev.map((x, j) => j === i ? { ...x, currency: e.target.value as typeof b.currency } : x))}
+                className="px-2 py-2 text-xs rounded-lg border border-slate-300 dark:border-slate-600 dark:bg-slate-700 dark:text-white">
+                <option value="UYU">UYU</option>
+                <option value="USD">USD</option>
+              </select>
+              <button type="button" aria-label="Quitar cuenta"
+                onClick={() => setBankAccounts(prev => prev.filter((_, j) => j !== i))}
+                className="px-3 py-2 text-xs font-semibold text-red-600 hover:bg-red-50 rounded-lg">Quitar</button>
+            </div>
+          ))}
+        </div>
+
         <div className="flex justify-end pt-4 border-t border-slate-100 dark:border-slate-700">
           <button
             type="submit"
@@ -272,7 +330,7 @@ export const SettingsView: React.FC = () => {
             className="px-4 py-2 bg-amber-50 dark:bg-amber-900/20 hover:bg-amber-100 dark:hover:bg-amber-900/30 text-amber-800 dark:text-amber-300 font-semibold text-xs rounded-xl transition-colors flex items-center space-x-1.5 cursor-pointer"
           >
             <RotateCcw className="h-4 w-4 text-amber-600 dark:text-amber-400" />
-            <span>Restablecer Datos Demo</span>
+            <span>Iniciar Libro Vacío</span>
           </button>
 
           <button
@@ -322,7 +380,7 @@ export const SettingsView: React.FC = () => {
                 </div>
                 <div>
                   <h3 className="text-base font-bold text-slate-900 dark:text-white">¿Iniciar libro vacío?</h3>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">Se guardará una copia anterior y se iniciará un libro vacío.</p>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">Se borrará el libro completo y la configuración de la empresa volverá a los valores iniciales.</p>
                 </div>
               </div>
               <button
@@ -334,7 +392,7 @@ export const SettingsView: React.FC = () => {
             </div>
 
             <p className="text-xs text-slate-600 dark:text-slate-400 my-4 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 p-3 rounded-xl">
-              Esta acción inicia un libro vacío. Para probar la importación, descargá los archivos de ejemplo en Subir datos.
+              Esta acción borra todos los datos y restablece los datos de la empresa. Para probar la importación, usá los botones de ejemplo en Carga de Archivos.
             </p>
 
             <div className="flex items-center justify-end space-x-3">
@@ -353,7 +411,7 @@ export const SettingsView: React.FC = () => {
                 }}
                 className="px-4 py-2 text-xs font-bold text-white bg-amber-600 hover:bg-amber-700 rounded-xl shadow-xs cursor-pointer"
               >
-                Restablecer Ahora
+                Iniciar Libro Vacío
               </button>
             </div>
           </div>
@@ -371,7 +429,7 @@ export const SettingsView: React.FC = () => {
                 </div>
                 <div>
                   <h3 className="text-base font-bold text-slate-900 dark:text-white">¿Vaciar base de datos?</h3>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">Se borrarán todos los movimientos y facturas cargadas.</p>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">Se borrarán facturas, clientes, movimientos, recibos, asientos, alias y auditoría. Se conserva la configuración de la empresa.</p>
                 </div>
               </div>
               <button
@@ -383,7 +441,7 @@ export const SettingsView: React.FC = () => {
             </div>
 
             <p className="text-xs text-slate-600 dark:text-slate-400 my-4 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 p-3 rounded-xl">
-              ¿Estás completamente seguro? Esta acción eliminará todos los extractos bancarios, facturas, recibos y asientos generados en esta sesión.
+              ¿Estás completamente seguro? Esta acción eliminará todos los extractos bancarios, facturas, clientes, recibos, asientos, alias y registros de auditoría. La configuración de la empresa se mantiene.
             </p>
 
             <div className="flex items-center justify-end space-x-3">

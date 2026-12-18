@@ -47,7 +47,7 @@ export function findInvoiceCombination(invoices: Invoice[], target: number): Inv
 function identify(m:BankMovement,clients:Client[],aliases:LearnedAlias[], invoices:Invoice[]) {
   const desc=normalizeText(m.descripcion_cruda);
   const clean=stripBankNoise(m.descripcion_cruda);
-  const tokens=extractInvoiceTokens(m.descripcion_cruda+' '+(m.referencia||''));
+  const tokens=extractInvoiceTokens(m.descripcion_cruda+' '+(m.referencia||'')).map(invoiceKey);
   const referenced=invoices.filter(i=>tokens.includes(invoiceKey(i.numero)));
   const referenceClients=new Set(referenced.map(i=>i.cliente_id));
   const ranked=clients.map(c=>{

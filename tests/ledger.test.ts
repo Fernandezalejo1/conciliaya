@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {emptyLedger,recalculate,confirmPayment,reverseOperation,applyCredit,importInvoices,importMovements} from '../src/utils/ledger';
+import {emptyLedger,recalculate,confirmPayment,reverseOperation,applyCredit,importInvoices,importMovements,setOperator,getOperator} from '../src/utils/ledger';
 import {matchBankMovement,runFIFOAllocation,validateReconciliationInvariant,calculateAging} from '../src/utils/matchingEngine';
 import {convertMoney} from '../src/utils/money';
 import {loadLedger,saveLedger,STORAGE_KEY} from '../src/utils/storage';
@@ -125,4 +125,31 @@ test('100 combinaciones de montos conservan fondos',()=>{
     const s=confirmPayment(state([inv('A101',n/2)],[mov('m1',n/3)]),{movementId:'m1'});
     balanced(s);assert.ok(s.invoices[0].saldo_pendiente>=0);
   }
+});
+test('el nombre del operador queda en recibos, asientos y auditoría',()=>{
+  try{
+    setOperator('  Ana Pérez  ');
+    assert.equal(getOperator(),'Ana Pérez');
+    const s=confirmPayment(state(),{movementId:'m1'});
+    assert.equal(s.officialReceipts[0].emitido_por,'Ana Pérez');
+    assert.equal(s.accountingEntries[0].creado_por,'Ana Pérez');
+    assert.equal(s.auditLogs.find(l=>l.accion==='confirm_suggested')?.usuario,'Ana Pérez');
+    setOperator('');
+    assert.equal(getOperator(),'Operador');
+  }finally{setOperator('Operador');}
+});
+test('referencia explícita identifica aunque el banco no traiga el nombre',()=>{
+  const s=state([inv('FAC-001',100)],[mov('m1',100,{descripcion_cruda:'PAGO FACTURA FAC-001'})]);
+  assert.equal(s.bankMovements[0].estado_conciliacion,'auto');
+  assert.equal(s.bankMovements[0].cliente_sugerido_name,'ACME');
+  assert.equal(s.bankMovements[0].sugerencia?.facturas[0].factura_id,'FAC-001');
+});
+test('alias alternativo importado identifica al cliente',()=>{
+  const base=recalculate({...emptyLedger(),company:{...emptyLedger().company,usdExchangeRate:40},clients:[],invoices:[],bankMovements:[]});
+  const imported=importInvoices(base,[inv('FAC-001',1000,{cliente_id:'otro',cliente_nombre:'Constructora Delta',cliente_nombre_alt:['PILARES SA']})]);
+  assert.deepEqual(imported.clients[0].alias_conocidos,['PILARES SA']);
+  const s=importMovements(imported,[mov('m1',1000,{descripcion_cruda:'PILARES SA VAZQUEZ LEDESMA 295'})]);
+  assert.equal(s.bankMovements[0].estado_conciliacion,'auto');
+  assert.equal(s.bankMovements[0].cliente_sugerido_name,'Constructora Delta');
+  assert.equal(s.bankMovements[0].sugerencia?.facturas[0].factura_numero,'FAC-001');
 });

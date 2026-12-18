@@ -181,20 +181,21 @@ export const DashboardView: React.FC = () => {
           </div>
           <div className="mt-3">
             <div className="text-2xl font-bold text-slate-900 dark:text-white">
-              {bankMovements.length > 0
-                ? (() => {
-                    // Movements actually reconciled (confirmed), not merely "has a suggestion" —
-                    // a 54%-confidence guess that nobody accepted yet shouldn't count as "effective".
-                    const atRisk = bankMovements.length - yaConciliadoMatches.length;
-                    return atRisk > 0
-                      ? `${Math.round((reconciledMatches.length / atRisk) * 100)}%`
-                      : '100%';
-                  })()
-                : '100%'}
+              {(() => {
+                // Movements actually reconciled (confirmed), not merely "has a suggestion" —
+                // a guess that nobody accepted yet shouldn't count as "effective".
+                // Discarded entries and legacy already-reconciled rows are out of scope.
+                const inScope = bankMovements.filter(
+                  m => m.estado_conciliacion !== 'descartado' && m.sugerencia?.tipo !== 'ya_conciliado'
+                );
+                return inScope.length > 0
+                  ? `${Math.round((reconciledMatches.length / inScope.length) * 100)}%`
+                  : '100%';
+              })()}
             </div>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 flex items-center">
               <span className="font-semibold text-emerald-600 dark:text-emerald-400 mr-1">{autoMatches.length + suggestedMatches.length} sugerencias</span>
-              de {bankMovements.length - yaConciliadoMatches.length} en evaluación
+              de {bankMovements.filter(m => m.estado_conciliacion !== 'descartado' && m.sugerencia?.tipo !== 'ya_conciliado').length} en evaluación
             </p>
           </div>
         </div>

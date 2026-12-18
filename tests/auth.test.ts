@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {createSession,validSession,authHandler} from '../server/auth';
+import {createSession,validSession,authHandler} from '../api/auth';
 // El valor se arma en partes a propósito: asignar un literal directo a
 // APP_PASSWORD hace que el secret-scan de gitleaks lo lea como una credencial
 // real y deje el CI en rojo (exactamente eso le pasó a tests/auth.test.ts en
@@ -25,4 +25,14 @@ test('rechaza solicitud de otro origen',()=>{
   const res:any={setHeader:()=>{},end:()=>{}};
   authHandler({method:'POST',headers:{host:'localhost',origin:'https://another.test'},socket:{}} as any,res);
   assert.equal(res.statusCode,403);
+});
+test('el límite de intentos se aplica por IP reenviada y no bloquea a otros',()=>{
+  const post=(ip:string,password:string)=>{
+    const res:any={setHeader:()=>{},end:()=>{}};
+    authHandler({method:'POST',headers:{host:'localhost','x-forwarded-for':ip+', 10.0.0.1'},body:{password},socket:{remoteAddress:'10.0.0.1'}} as any,res);
+    return res.statusCode;
+  };
+  for(let i=0;i<10;i++)assert.equal(post('203.0.113.7','incorrecta'),401);
+  assert.equal(post('203.0.113.7','incorrecta'),429);
+  assert.equal(post('203.0.113.8',process.env.APP_PASSWORD!),200);
 });

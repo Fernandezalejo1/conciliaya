@@ -17,9 +17,10 @@ import {
 } from 'lucide-react';
 import { useConcilia } from '../context/ConciliaContext';
 import { Client } from '../types';
+import { convertMoney } from '../utils/money';
 
 export const ClientsView: React.FC = () => {
-  const { clients, invoices, addClient, updateClient, deleteClient } = useConcilia();
+  const { company, clients, invoices, addClient, updateClient, deleteClient } = useConcilia();
   const [search, setSearch] = useState('');
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -122,7 +123,7 @@ export const ClientsView: React.FC = () => {
   const getClientDebt = (clientId: string) =>
     invoices
       .filter(i => i.cliente_id === clientId && i.saldo_pendiente > 0 && i.estado !== 'pagada' && i.estado !== 'anulada')
-      .reduce((sum, i) => sum + i.saldo_pendiente, 0);
+      .reduce((sum, i) => sum + convertMoney(i.saldo_pendiente, i.moneda, company.currency, company.usdExchangeRate), 0);
 
   return (
     <div className="max-w-6xl mx-auto space-y-6">
@@ -237,19 +238,19 @@ export const ClientsView: React.FC = () => {
                   <div className="flex items-center gap-4 mt-3 text-[11px]">
                     <span className="text-slate-500 dark:text-slate-400">
                       Deuda: <span className={`font-bold ${getClientDebt(client.id) > 0 ? 'text-red-600' : 'text-emerald-600'}`}>
-                        ${getClientDebt(client.id).toLocaleString()}
+                        {company.currencySymbol}{getClientDebt(client.id).toLocaleString('es-UY')}
                       </span>
                     </span>
                     {client.creditBalance > 0 && (
                       <span className="text-slate-500 dark:text-slate-400">
                         Saldo a favor: <span className="font-bold text-emerald-600">
-                          ${client.creditBalance.toLocaleString()}
+                          {company.currencySymbol}{client.creditBalance.toLocaleString('es-UY')}
                         </span>
                       </span>
                     )}
                     <span className="text-slate-500 dark:text-slate-400">
                       Total facturado: <span className="font-bold text-slate-700 dark:text-slate-300">
-                        ${client.totalInvoiced.toLocaleString()}
+                        {company.currencySymbol}{client.totalInvoiced.toLocaleString('es-UY')}
                       </span>
                     </span>
                   </div>

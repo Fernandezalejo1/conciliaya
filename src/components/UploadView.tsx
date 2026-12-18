@@ -212,7 +212,7 @@ export const UploadView: React.FC = () => {
     setValidationFilter('all');
     setExpandedRowIndex(null);
 
-    const isCSV = file.name.endsWith('.csv') || file.type === 'text/csv';
+    const isCSV = file.name.toLowerCase().endsWith('.csv') || file.type === 'text/csv';
 
     if (isCSV) {
       Papa.parse(file, {
@@ -972,7 +972,7 @@ export const UploadView: React.FC = () => {
                     onChange={(e) => setInvoiceColMap({ ...invoiceColMap, iva_monto: e.target.value })}
                     className="w-full text-xs bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 rounded-lg p-2 font-medium text-slate-800 dark:text-slate-200 focus:ring-2 focus:ring-blue-500"
                   >
-                    <option value="">-- Auto (22%) --</option>
+                    <option value="">-- No informado (0) --</option>
                     {detectedHeaders.map((h) => (
                       <option key={h} value={h}>{h}</option>
                     ))}
@@ -1360,7 +1360,7 @@ export const UploadView: React.FC = () => {
           <p className="leading-relaxed">
             1. <strong>Encabezados</strong>: Comprueba que todas las columnas requeridas (N° Factura, Razón Social, Fecha, Monto) estén asignadas.<br />
             2. <strong>Números e Importes</strong>: Decodifica automáticamente formatos con coma o punto decimal (ej: <code>45.000,00</code> o <code>$45,000.00</code>) e identifica errores como <code>PENDIENTE</code> o valores menores o iguales a cero.<br />
-            3. <strong>Consistencia de Fechas</strong>: Convierte formatos <code>DD/MM/AAAA</code>, <code>AAAA-MM-DD</code> y seriales de Excel, advirtiendo si la fecha de vencimiento es anterior a la fecha de emisión.
+            3. <strong>Consistencia de Fechas</strong>: Convierte formatos <code>DD/MM/AAAA</code>, <code>AAAA-MM-DD</code> y seriales de Excel, y rechaza fechas inexistentes o con vencimiento anterior a la emisión.
           </p>
         </div>
       </div>

@@ -7,6 +7,9 @@ interface LoginViewProps {
 
 export const LoginView: React.FC<LoginViewProps> = ({ onLogin }) => {
   const [password, setPassword] = useState('');
+  const [operatorName, setOperatorName] = useState(() => {
+    try { return localStorage.getItem('conciliaya_operator') || ''; } catch { return ''; }
+  });
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -28,6 +31,11 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLogin }) => {
       const data = await res.json();
 
       if (res.ok && data.ok) {
+        try {
+          const cleanName = operatorName.trim().slice(0, 80);
+          if (cleanName) localStorage.setItem('conciliaya_operator', cleanName);
+          else localStorage.removeItem('conciliaya_operator');
+        } catch { /* almacenamiento no disponible */ }
         onLogin();
       } else {
         setError(data.error || 'No se pudo iniciar sesión.');
@@ -52,12 +60,27 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLogin }) => {
         </div>
 
         <form onSubmit={handleSubmit} className="bg-slate-800/50 backdrop-blur-sm border border-slate-700/50 rounded-2xl p-8 shadow-2xl">
-          <label className="block text-sm font-medium text-slate-300 mb-2">
+          <label className="block text-sm font-medium text-slate-300 mb-2" htmlFor="operator-name">
+            Tu nombre <span className="text-slate-500 font-normal">(opcional, queda en auditoría)</span>
+          </label>
+          <input
+            id="operator-name"
+            type="text"
+            value={operatorName}
+            onChange={(e) => setOperatorName(e.target.value)}
+            placeholder="Ej. Ana Pérez"
+            maxLength={80}
+            disabled={loading}
+            className="w-full px-4 py-3 mb-4 bg-slate-900/50 border border-slate-600 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all disabled:opacity-50"
+          />
+
+          <label className="block text-sm font-medium text-slate-300 mb-2" htmlFor="login-password">
             Contraseña de acceso
           </label>
 
           <div className="relative mb-4">
             <input
+              id="login-password"
               type={showPassword ? 'text' : 'password'}
               value={password}
               onChange={(e) => { setPassword(e.target.value); setError(''); }}
@@ -97,6 +120,11 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLogin }) => {
 
         <p className="text-center text-slate-500 dark:text-slate-400 text-xs mt-6">
           Acceso restringido. Solo usuarios autorizados.
+        </p>
+        <p className="text-center text-slate-500 dark:text-slate-400 text-xs mt-2">
+          <a href="/privacidad.html" target="_blank" rel="noopener" className="underline hover:text-slate-300">Política de Privacidad</a>
+          <span className="mx-2">·</span>
+          <a href="/terminos.html" target="_blank" rel="noopener" className="underline hover:text-slate-300">Términos y Condiciones</a>
         </p>
       </div>
     </div>

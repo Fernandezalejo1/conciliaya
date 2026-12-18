@@ -64,10 +64,13 @@ function AppContent() {
             <span className="font-semibold text-slate-700 dark:text-slate-300">ConciliaYA</span>
             <span>— Plataforma de Conciliación de Cuentas por Cobrar</span>
           </div>
-          <div className="flex items-center space-x-3 text-slate-400 dark:text-slate-500">
+          <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-slate-400 dark:text-slate-500">
             <span>Modo Operador B2B</span>
             <span>•</span>
             <span>Reglas y alias locales · Confirmación humana</span>
+            <span>•</span>
+            <a href="/privacidad.html" target="_blank" rel="noopener" className="hover:text-slate-600 dark:hover:text-slate-300 underline">Privacidad</a>
+            <a href="/terminos.html" target="_blank" rel="noopener" className="hover:text-slate-600 dark:hover:text-slate-300 underline">Términos</a>
           </div>
         </div>
       </footer>

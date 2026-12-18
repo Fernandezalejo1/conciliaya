@@ -31,11 +31,13 @@ export const LearnedAliasesView: React.FC = () => {
       a.cliente_nombre.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
+  const effectiveClientId = clients.some(c => c.id === newAliasClientId) ? newAliasClientId : (clients[0]?.id || '');
+
   const handleCreateAlias = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newAliasText.trim() || !newAliasClientId) return;
+    if (!newAliasText.trim() || !effectiveClientId) return;
 
-    if (!addLearnedAlias(newAliasText.trim().toUpperCase(), newAliasClientId)) return;
+    if (!addLearnedAlias(newAliasText.trim().toUpperCase(), effectiveClientId)) return;
     setSuccessMsg(`¡Alias "${newAliasText.toUpperCase()}" agregado con éxito!`);
     setNewAliasText('');
     setShowAddForm(false);
@@ -112,7 +114,7 @@ export const LearnedAliasesView: React.FC = () => {
                 Cliente al que debe vincularse *
               </label>
               <select
-                value={newAliasClientId}
+                value={effectiveClientId}
                 onChange={(e) => setNewAliasClientId(e.target.value)}
                 className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800/50 border border-slate-300 dark:border-slate-600 rounded-xl text-xs font-semibold text-slate-900 dark:text-white focus:ring-2 focus:ring-blue-500"
               >

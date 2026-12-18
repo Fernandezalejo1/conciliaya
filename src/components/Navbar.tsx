@@ -31,6 +31,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onLogout }) => {
     setActiveTab,
     bankMovements,
     officialReceipts,
+    operatorName,
     resetToDemo
   } = useConcilia();
 
@@ -113,11 +114,11 @@ export const Navbar: React.FC<NavbarProps> = ({ onLogout }) => {
 
             <button
               onClick={() => setShowResetConfirm(true)}
-              title="Restablecer datos demo"
+              title="Vaciar libro (borra todos los datos)"
               className="inline-flex items-center px-3 py-1.5 text-xs font-medium text-slate-600 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg transition-colors cursor-pointer"
             >
               <RotateCcw className="h-3.5 w-3.5 mr-1.5 text-slate-500 dark:text-slate-500" />
-              <span className="hidden sm:inline">Reset Demo</span>
+              <span className="hidden sm:inline">Vaciar Libro</span>
             </button>
 
             <button
@@ -141,7 +142,9 @@ export const Navbar: React.FC<NavbarProps> = ({ onLogout }) => {
 
             <div className="flex items-center space-x-2 text-xs text-slate-600 dark:text-slate-400 bg-slate-50 dark:bg-slate-800 px-3 py-1.5 rounded-lg border border-slate-200/80 dark:border-slate-700">
               <div className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse"></div>
-              <span className="font-medium text-slate-700 dark:text-slate-300 hidden sm:inline">Operador Activo</span>
+              <span className="font-medium text-slate-700 dark:text-slate-300 hidden sm:inline" title="Operador activo">
+                {operatorName && operatorName !== 'Operador' ? operatorName : 'Operador Activo'}
+              </span>
             </div>
           </div>
         </div>
@@ -199,8 +202,8 @@ export const Navbar: React.FC<NavbarProps> = ({ onLogout }) => {
                   <RotateCcw className="h-5 w-5" />
                 </div>
                 <div>
-                  <h3 className="text-base font-bold text-slate-900 dark:text-white">¿Restablecer datos demo?</h3>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">Se restaurarán los movimientos y facturas iniciales.</p>
+                  <h3 className="text-base font-bold text-slate-900 dark:text-white">¿Vaciar todos los datos?</h3>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">Se borrará el libro completo y la configuración de la empresa.</p>
                 </div>
               </div>
               <button
@@ -212,7 +215,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onLogout }) => {
             </div>
 
             <p className="text-xs text-slate-600 dark:text-slate-400 my-4 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 p-3 rounded-xl">
-              Esta acción volverá a cargar los casos de importadora uruguaya (matches exactos, pagos parciales, sobrepagos y retenciones).
+              Esta acción eliminará facturas, movimientos, clientes, recibos, asientos, alias y la configuración de la empresa. No se puede deshacer.
             </p>
 
             <div className="flex items-center justify-end space-x-3">
@@ -231,7 +234,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onLogout }) => {
                 }}
                 className="px-4 py-2 text-xs font-bold text-white bg-amber-600 hover:bg-amber-700 rounded-xl shadow-xs cursor-pointer"
               >
-                Restablecer Ahora
+                Vaciar Libro
               </button>
             </div>
           </div>

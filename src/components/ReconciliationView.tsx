@@ -531,8 +531,8 @@ export const ReconciliationView: React.FC = () => {
                           )}
                         </div>
 
-                        {/* If it has proposed or confirmed invoices */}
-                        {mov.sugerencia && mov.sugerencia.facturas.length > 0 ? (
+                        {/* Confirmed applications take priority over the (possibly stale) suggestion */}
+                        {!isReconciled && mov.sugerencia && mov.sugerencia.facturas.length > 0 ? (
                           <div className="border border-slate-200 dark:border-slate-700 rounded-lg overflow-hidden bg-white dark:bg-slate-800">
                             <table className="w-full text-left text-xs">
                               <thead className="bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-400 uppercase text-[10px] font-bold border-b border-slate-200 dark:border-slate-700">
@@ -595,6 +595,10 @@ export const ReconciliationView: React.FC = () => {
                               </tbody>
                             </table>
                           </div>
+                        ) : isReconciled ? (
+                          <p className="text-xs text-slate-500 dark:text-slate-400 italic">
+                            Este ingreso se registró como saldo a favor sin facturas aplicadas.
+                          </p>
                         ) : (
                           <p className="text-xs text-slate-500 dark:text-slate-400 italic">
                             No hay facturas vinculadas aún. Usa "Asignar" para seleccionar el cliente y las facturas correspondientes.
@@ -607,7 +611,7 @@ export const ReconciliationView: React.FC = () => {
                             <div className="flex items-center space-x-2">
                               <Percent className="h-4 w-4 text-amber-600 dark:text-amber-400" />
                               <span>
-                                Retención fiscal detectada/aplicada: <strong>{company.currencySymbol} {((mov.sugerencia?.retencion_estimada ?? mov.retencion_monto ?? 0)).toLocaleString('es-UY')}</strong> (se computa a favor del cliente).
+                                Retención fiscal detectada/aplicada: <strong>{mov.moneda === 'USD' ? 'US$' : company.currencySymbol} {((mov.sugerencia?.retencion_estimada ?? mov.retencion_monto ?? 0)).toLocaleString('es-UY')}</strong> (se computa a favor del cliente).
                               </span>
                             </div>
                             <span className="text-[11px] font-bold bg-amber-200/80 px-2 py-0.5 rounded text-amber-800">
@@ -622,7 +626,7 @@ export const ReconciliationView: React.FC = () => {
                             <div className="flex items-center space-x-2">
                               <Coins className="h-4 w-4 text-purple-600" />
                               <span>
-                                Excedente de <strong>{company.currencySymbol} {((mov.sugerencia?.saldo_a_favor_estimado ?? mov.saldo_a_favor_generado ?? 0)).toLocaleString('es-UY')}</strong> acreditado como Saldo a Favor del cliente.
+                                Excedente de <strong>{mov.moneda === 'USD' ? 'US$' : company.currencySymbol} {((mov.sugerencia?.saldo_a_favor_estimado ?? mov.saldo_a_favor_generado ?? 0)).toLocaleString('es-UY')}</strong> acreditado como Saldo a Favor del cliente.
                               </span>
                             </div>
                             <span className="text-[11px] font-bold bg-purple-200/80 px-2 py-0.5 rounded text-purple-800">
@@ -753,7 +757,11 @@ export const ReconciliationView: React.FC = () => {
                     type="number"
                     min="0"
                     value={bankFee === 0 ? '' : bankFee}
-                    onChange={(e) => setBankFee(parseFloat(e.target.value) || 0)}
+                    onChange={(e) => {
+                      const val = parseFloat(e.target.value) || 0;
+                      setBankFee(val);
+                      initAllocationsForClient(selectedClientId, modalMovement.monto + taxWithholding + val);
+                    }}
                     placeholder="$ 0"
                     className="w-full px-3 py-1.5 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 rounded-lg text-xs font-bold text-slate-800 dark:text-slate-200"
                   />
@@ -834,7 +842,7 @@ export const ReconciliationView: React.FC = () => {
               )}
               {bankFee > 0 && (
                 <div className="flex items-center justify-between text-red-700 font-semibold">
-                  <span>- Gasto bancario deducido:</span>
+                  <span>+ Comisión bancaria reconocida:</span>
                   <span>+{modalMovement.moneda} {bankFee.toLocaleString('es-UY')}</span>
                 </div>
               )}

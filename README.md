@@ -31,8 +31,9 @@ ConciliaYA es una herramienta web para empresas distribuidoras e importadoras qu
 - **Reversión segura** — Revertir cualquier conciliación con traza de auditoría completa
 - **Saldos a favor** — Gestión de créditos y sobrepagos de clientes
 - **Aging de cartera** — Análisis de antigüedad de deudas (al día, 1-30, 31-60, 61-90, +90 días)
-- **Importación CSV** — Carga masiva de facturas y extractos bancarios, con rechazo de duplicados
+- **Importación Excel/CSV** — Carga masiva de facturas y extractos bancarios, con rechazo de duplicados
 - **Exportación** — CSV de asientos contables y estados de cuenta
+- **Trazabilidad del operador** — El nombre ingresado al iniciar sesión queda registrado en auditoría, recibos y asientos
 
 ## Capturas de pantalla
 
@@ -146,7 +147,8 @@ docker run -p 3000 -e APP_PASSWORD=tu_contraseña conciliaya
 ```
 conciliaya/
 ├── api/
-│   ├── auth.ts                  # Sesión firmada para Vercel
+│   ├── auth.ts                  # Sesión firmada y cookie HttpOnly (Vercel y Express local)
+│   ├── health.ts                # Chequeo de salud (/api/health)
 │   └── analyze-cryptic.ts       # Responde 410: el análisis externo se eliminó
 ├── src/
 │   ├── components/              # Vistas de la aplicación
@@ -155,6 +157,7 @@ conciliaya/
 │   │   ├── UploadView.tsx
 │   │   ├── AccountStatementView.tsx
 │   │   ├── AccountingView.tsx
+│   │   ├── ClientsView.tsx
 │   │   ├── LearnedAliasesView.tsx
 │   │   ├── AuditView.tsx
 │   │   └── SettingsView.tsx
@@ -167,10 +170,11 @@ conciliaya/
 │       ├── money.ts             # Monedas, conversión y redondeo
 │       ├── storage.ts           # Validación y respaldo del libro
 │       ├── matchingEngine.ts    # Algoritmo de conciliación
-│       └── fileValidation.ts    # Parseo de archivos
-├── server/
-│   └── auth.ts                  # Sesión firmada con cookie HttpOnly
-├── server.ts                    # Express server (desarrollo local)
+│       └── fileValidation.ts    # Parseo y validación de archivos
+├── public/
+│   ├── privacidad.html          # Política de privacidad (borrador a revisar)
+│   └── terminos.html            # Términos y condiciones (borrador a revisar)
+├── server.ts                    # Express server (desarrollo y producción local)
 ├── tests/                       # Pruebas del motor real
 ├── vercel.json                  # Configuración de Vercel
 └── package.json
@@ -182,7 +186,11 @@ conciliaya/
 npm test
 ```
 
-Cubren pagos exactos, parciales y sobrepagos; conversión UYU↔USD en ambas direcciones; retenciones y comisiones; confirmaciones repetidas; reversión con IVA; reimportaciones; deduplicación de movimientos; y firma de sesiones. `npm run check` ejecuta tipos, pruebas y build en una sola tanda.
+Cubren pagos exactos, parciales y sobrepagos; conversión UYU↔USD en ambas direcciones; retenciones y comisiones; confirmaciones repetidas; reversión con IVA; reimportaciones; deduplicación de movimientos y firma de sesiones. `npm run check` ejecuta tipos, pruebas y build en una sola tanda.
+
+### Formatos de importación
+
+La importación de extractos bancarios es por **Excel (.xlsx/.xls) o CSV**, más pegado directo desde Excel. La importación de PDF está pospuesta: si un banco sólo entrega PDF, exportalo a Excel/CSV desde el home banking o pedilo en ese formato.
 
 ## Contribuir
 
